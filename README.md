@@ -1,8 +1,7 @@
 # OAuth Path
 
 **Live URL:** https://oauth-path-xi.vercel.app  
-**GitHub Repo URL:** https://github.com/Worldisbinary/oauth-path  
-**Demo Video (optional):** Not included
+**GitHub Repo URL:** https://github.com/Worldisbinary/oauth-path
 
 **OAuth app setup guides for AI agent builders — plus a live agent that writes one for any app you name.**
 
