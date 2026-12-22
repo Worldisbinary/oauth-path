@@ -86,7 +86,7 @@ export function Library({ guides }: { guides: GuideSummary[] }) {
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-zinc-900">Pre-built guides</h2>
           <p className="mt-1 text-sm text-zinc-600">
-            Hand-researched against real developer portals. Each one says what was tested and what was not.
+            Hand-researched from official developer documentation. Each one is labeled Docs-Based and says what has not been tested.
           </p>
         </div>
         <div className="relative w-full sm:w-64">

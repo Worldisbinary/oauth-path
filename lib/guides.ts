@@ -54,5 +54,6 @@ export const guideSummaries: GuideSummary[] = guides.map(toSummary);
 export const libraryStats = {
   total: guides.length,
   verified: guides.filter((guide) => guide.confidence === "verified").length,
+  docsBased: guides.filter((guide) => guide.confidence === "docs-based").length,
   instant: guides.filter((guide) => guide.approvalSpeed === "instant").length,
 };

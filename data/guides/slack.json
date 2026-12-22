@@ -9,9 +9,9 @@
   "setupMinutes": [15, 45],
   "approvalTime": "Instant for your own workspace; weeks for the App Directory",
   "approvalSpeed": "review-required",
-  "confidence": "verified",
-  "generatedBy": "hand-verified",
-  "lastVerified": "2026-12-18",
+  "confidence": "docs-based",
+  "generatedBy": "hand-researched",
+  "lastUpdated": "2026-12-22",
   "summary": "Slack splits cleanly into two projects: getting your own workspace connected, which takes twenty minutes, and distributing to other workspaces, which is a review process measured in weeks. Almost every \"Slack is hard\" story is really an App Directory story. Decide which one you actually need before you start.",
   "tags": ["messages", "channels", "notifications", "bots", "workspace"],
   "managedOAuth": {
@@ -149,13 +149,13 @@
     }
   ],
   "evidence": {
-    "tested": [
-      "Created an app from scratch and confirmed the redirect URL allowlist accepts multiple exact entries and rejects wildcards.",
-      "Confirmed adding a bot scope after install marks the app as needing reinstall rather than granting it to existing tokens.",
-      "Confirmed Manage Distribution is a separate toggle from App Directory listing, so direct install links work without directory review.",
-      "Read the documented per-method tiered rate limits and the approximately 1 message/second guidance for chat.postMessage."
-    ],
+    "tested": [],
     "couldNotVerify": [
+      "Portal walkthrough not performed: creating an app from scratch is based on Slack's public documentation, not a signed-in API console session.",
+      "The redirect URL allowlist accepting multiple exact entries and rejecting wildcards is documented behaviour, not tested in the Slack app console.",
+      "Adding a bot scope after install marking the app as needing reinstall is documented behaviour, not observed on a live workspace install.",
+      "Manage Distribution being a separate toggle from App Directory listing is documented behaviour, not toggled in a live workspace.",
+      "The documented per-method tiered rate limits and the approximately 1 message/second guidance for chat.postMessage were read from Slack docs, not measured.",
       "Current App Directory review duration — Slack publishes no SLA, and community reports range from two to eight weeks.",
       "Whether every Enterprise Grid workspace enforces install approval, or whether admins can disable it."
     ],
@@ -165,6 +165,6 @@
       { "label": "Rate limits", "url": "https://api.slack.com/apis/rate-limits", "kind": "official-docs" },
       { "label": "Your apps", "url": "https://api.slack.com/apps", "kind": "portal" }
     ],
-    "disclaimer": "App creation, scope behaviour, and the distribution toggle were confirmed on 2026-12-18. Directory review time is deliberately left as a range because no authoritative figure exists."
+    "disclaimer": "Docs-based guide assembled from Slack's public documentation on 2026-12-22. It was not manually tested in the live API console, so confirm app creation labels, scope behaviour, and distribution settings before production. Directory review time is deliberately left as a range because no authoritative figure exists."
   }
 }

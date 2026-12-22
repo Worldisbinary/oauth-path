@@ -154,7 +154,7 @@ export function GuideView({ guide }: { guide: OAuthGuide }) {
         <Badge tone={approval.tone}>{approval.label} approval</Badge>
         <Badge tone={isLive ? "indigo" : "zinc"}>
           {isLive ? <Sparkles className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}
-          {isLive ? "Live agent generated" : "Hand-verified guide"}
+          {isLive ? "Live agent generated" : "Hand-researched guide"}
         </Badge>
       </div>
 
@@ -169,6 +169,20 @@ export function GuideView({ guide }: { guide: OAuthGuide }) {
               This guide was written by an LLM from its knowledge of public documentation. It was not exercised
               against {guide.appName}&apos;s developer portal, so console paths, scope names, and timelines may be
               out of date or wrong. Check the sources below before you ship.
+            </p>
+          </div>
+        </div>
+      ) : !isLive && guide.confidence !== "verified" ? (
+        <div className="mt-5 flex gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4">
+          <CircleHelp className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+          <div>
+            <p className="text-sm font-semibold text-sky-950">
+              Docs-Based — Verify before production
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-sky-900/80">
+              This guide was assembled from official documentation and was not manually tested in{" "}
+              {guide.appName}&apos;s live developer portal. Console labels, scope behaviour, and timelines should be
+              confirmed against the portal before you ship.
             </p>
           </div>
         </div>
@@ -452,20 +466,20 @@ export function GuideView({ guide }: { guide: OAuthGuide }) {
         <SectionHeading
           icon={ShieldCheck}
           title="Evidence & honesty"
-          sub="What was actually confirmed, what was not, and where the claims come from."
+          sub="What was actually tested in a live portal, what remains unverified, and where the claims come from."
         />
         <div className="card overflow-hidden">
           <div className="flex flex-col gap-2 border-b border-zinc-100 bg-zinc-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-zinc-600">
-                Last verified: <span className="font-medium text-zinc-900">{formatDate(guide.lastVerified)}</span>
+                Last updated: <span className="font-medium text-zinc-900">{formatDate(guide.lastUpdated)}</span>
               </span>
               <Badge tone={confidence.tone} title={confidence.hint}>
                 {confidence.label}
               </Badge>
             </div>
             <span className="text-xs text-zinc-500">
-              {isLive ? "Model-generated · not tested" : "Researched by hand against live portals and docs"}
+              {isLive ? "Model-generated · not tested" : "Researched from docs · not portal-tested"}
             </span>
           </div>
 
@@ -473,7 +487,7 @@ export function GuideView({ guide }: { guide: OAuthGuide }) {
             <div className="bg-white p-5">
               <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
                 <CheckCircle2 className="h-4 w-4" />
-                Tested / confirmed
+                Tested in a live portal
               </p>
               {guide.evidence.tested.length > 0 ? (
                 <ul className="mt-3 space-y-2">
@@ -486,8 +500,8 @@ export function GuideView({ guide }: { guide: OAuthGuide }) {
                 </ul>
               ) : (
                 <p className="mt-3 text-sm leading-relaxed text-zinc-500">
-                  Nothing. This guide was not exercised against the provider&apos;s portal — every claim below is
-                  unconfirmed.
+                  Nothing. This guide was not exercised against the provider&apos;s live portal — every claim in it
+                  is docs-based and unconfirmed.
                 </p>
               )}
             </div>

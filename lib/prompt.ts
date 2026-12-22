@@ -19,7 +19,7 @@ const JSON_CONTRACT = `{
   "approvalSpeed": "instant" | "review-required",
   "confidence": "docs-based",
   "generatedBy": "live-agent",
-  "lastVerified": "YYYY-MM-DD",
+  "lastUpdated": "YYYY-MM-DD",
   "summary": "2-4 sentences: what setup actually involves and where it bites",
   "tags": ["3-6 short lowercase tags"],
   "managedOAuth": {
@@ -94,7 +94,7 @@ export function buildSystemPrompt(): string {
 export function buildUserPrompt(appInput: string, today: string): string {
   return [
     `Build an OAuth app setup guide for: "${appInput}"`,
-    `Today's date is ${today}. Use it for lastVerified.`,
+    `Today's date is ${today}. Use it for lastUpdated.`,
     "",
     "Audience: a developer building an AI agent that needs to connect this app on behalf of their users.",
     "They need to know: can they use a managed OAuth app, or must they register their own?",
@@ -144,13 +144,13 @@ export function preprocessModelOutput(raw: unknown, today: string): unknown {
   }
 
   const slug = typeof obj.slug === "string" && obj.slug.trim() !== "" ? obj.slug : "live-generated";
-  const lastVerified =
-    typeof obj.lastVerified === "string" && /^\d{4}-\d{2}-\d{2}$/.test(obj.lastVerified) ? obj.lastVerified : today;
+  const lastUpdated =
+    typeof obj.lastUpdated === "string" && /^\d{4}-\d{2}-\d{2}$/.test(obj.lastUpdated) ? obj.lastUpdated : today;
 
   return {
     ...obj,
     slug,
-    lastVerified,
+    lastUpdated,
     confidence: "docs-based",
     generatedBy: "live-agent",
     config,
@@ -173,7 +173,7 @@ export function normaliseGeneratedGuide(
     appName: guide.appName.trim() || appInput.trim(),
     confidence: "docs-based",
     generatedBy: "live-agent",
-    lastVerified: today,
+    lastUpdated: today,
     config: {
       ...guide.config,
       redirectUri: guide.config.redirectUri?.trim() || DEFAULT_REDIRECT_URI,

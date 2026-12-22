@@ -10,8 +10,8 @@
   "approvalTime": "No review for your own org; admin approval and enterprise security review vary",
   "approvalSpeed": "review-required",
   "confidence": "docs-based",
-  "generatedBy": "hand-verified",
-  "lastVerified": "2026-12-18",
+  "generatedBy": "hand-researched",
+  "lastUpdated": "2026-12-22",
   "summary": "Salesforce does not have an app-review queue for a Connected App you use in your own org — the difficulty is everywhere else. You need a real org to test in, the right domain (production, sandbox, and My Domain are three different hosts), admin approval on the customer side, and patience with settings that do not propagate instantly. The review step only appears when you distribute on AppExchange.",
   "tags": ["crm", "sales", "opportunities", "records", "enterprise"],
   "managedOAuth": {
@@ -160,13 +160,13 @@
     }
   ],
   "evidence": {
-    "tested": [
-      "Confirmed the Connected App creation flow requires Enable OAuth Settings before any consumer key exists.",
-      "Confirmed consumer details are gated behind an identity verification challenge in the UI.",
-      "Confirmed sandbox orgs use test.salesforce.com and have a separate My Domain from production.",
-      "Confirmed the documented scope set and that API Enabled is a profile permission independent of OAuth success."
-    ],
+    "tested": [],
     "couldNotVerify": [
+      "Portal walkthrough not performed: no Developer Edition org or sandbox was provisioned, so Connected App creation is based on Salesforce documentation, not a live org.",
+      "The Connected App creation flow requiring Enable OAuth Settings before a consumer key exists is documented behaviour, not observed in Setup.",
+      "Consumer details being gated behind an identity verification challenge is documented behaviour, not tested in the UI.",
+      "Sandbox orgs using test.salesforce.com and having a separate My Domain from production is documented behaviour, not tested in an org.",
+      "The documented scope set and API Enabled being a profile permission independent of OAuth success were read from Salesforce docs, not exercised end-to-end.",
       "The exact propagation delay for new or edited Connected App settings — Salesforce does not publish a precise SLA, and community reports range from minutes to several hours.",
       "Whether every Enterprise and Unlimited org enforces admin approval for Connected Apps by default, or only those with the relevant policy enabled.",
       "AppExchange security review duration and cost, which depend on the package and the reviewer queue."
@@ -177,6 +177,6 @@
       { "label": "My Domain", "url": "https://help.salesforce.com/s/articleView?id=sf.domain_name_setting.htm", "kind": "official-docs" },
       { "label": "API request limits", "url": "https://developer.salesforce.com/docs/atlas.en-us.salesforce_app_limits_cheatsheet.meta/salesforce_app_limits_cheatsheet/salesforce_app_limits_platform_api.htm", "kind": "official-docs" }
     ],
-    "disclaimer": "This guide is docs-based: every claim traces to Salesforce documentation, but we did not provision a Developer Edition org to walk the flow end to end. Treat the propagation timing as a planning buffer, not a fact."
+    "disclaimer": "Docs-based guide assembled from Salesforce documentation on 2026-12-22. We did not provision a Developer Edition org or sandbox to walk the flow, so confirm Setup labels, scope behaviour, and API permissions before production. Treat the propagation timing as a planning buffer, not a fact."
   }
 }

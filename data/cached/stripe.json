@@ -11,7 +11,7 @@
   "approvalSpeed": "instant",
   "confidence": "docs-based",
   "generatedBy": "live-agent",
-  "lastVerified": "2026-12-19",
+  "lastUpdated": "2026-12-19",
   "summary": "Stripe's OAuth is unusual in a useful way: the OAuth app is a Connect platform, and the 'scopes' are a single read_only or read_write flag rather than a permission list. Creating the platform is instant, but each connected account still has to complete Stripe's own onboarding before it can move money.",
   "tags": ["payments", "connect", "invoices", "customers", "billing"],
   "managedOAuth": {

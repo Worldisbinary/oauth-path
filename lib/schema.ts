@@ -25,8 +25,8 @@ export const guideSchema = z.object({
   approvalSpeed,
 
   confidence,
-  generatedBy: z.enum(["hand-verified", "live-agent"]),
-  lastVerified: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "lastVerified must be YYYY-MM-DD"),
+  generatedBy: z.enum(["hand-researched", "live-agent"]),
+  lastUpdated: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "lastUpdated must be YYYY-MM-DD"),
 
   summary: nonEmpty,
   tags: z.array(nonEmpty).default([]),

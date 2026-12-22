@@ -9,9 +9,9 @@
   "setupMinutes": [60, 150],
   "approvalTime": "2–6 weeks for sensitive or restricted scopes",
   "approvalSpeed": "review-required",
-  "confidence": "verified",
-  "generatedBy": "hand-verified",
-  "lastVerified": "2026-12-18",
+  "confidence": "docs-based",
+  "generatedBy": "hand-researched",
+  "lastUpdated": "2026-12-22",
   "summary": "Gmail is the clearest example of a provider where the console work is trivial and the compliance work is the project. You can have a working OAuth client in under an hour. Getting 10,000 strangers to authorize it is a multi-week process that may include a paid third-party security assessment. The gap between those two states is where launches die.",
   "tags": ["email", "inbox", "send", "search", "google"],
   "managedOAuth": {
@@ -161,13 +161,13 @@
     }
   ],
   "evidence": {
-    "tested": [
-      "Confirmed a new OAuth client starts in Testing status, and that Testing mode displays the unverified-app interstitial to test users.",
-      "Confirmed the 100 test-user cap and the documented 7-day refresh token expiry for external apps in Testing.",
-      "Confirmed the consent screen blocks saving until authorized domains are verified and a privacy policy URL is present.",
-      "Read Google's classification: gmail.readonly and gmail.modify are restricted scopes requiring CASA; gmail.send is sensitive."
-    ],
+    "tested": [],
     "couldNotVerify": [
+      "Portal walkthrough not performed: OAuth client creation, consent-screen fields, and Testing status are based on Google's public documentation, not a signed-in Cloud Console session.",
+      "The unverified-app interstitial shown in Testing mode is documented behaviour, not observed with a live OAuth client.",
+      "The 100 test-user cap and 7-day refresh token expiry for external apps in Testing are documented limits, not observed with a live token.",
+      "The consent screen requiring authorized domain verification and a privacy policy URL is documented behaviour, not tested by saving the form in the console.",
+      "Google's scope classification — gmail.readonly and gmail.modify are restricted and CASA-eligible; gmail.send is sensitive — was read from Google docs, not confirmed through a verification submission.",
       "Actual current verification turnaround — Google publishes guidance of several weeks, not a committed SLA.",
       "Precise CASA Tier 2 pricing; quotes vary by lab and by how many scopes are assessed, so the figure here is a range from published vendor pricing, not a Google price list.",
       "Whether brand verification is required for every app or only those above a user threshold — the documented behaviour has changed over time."
@@ -179,6 +179,6 @@
       { "label": "Gmail API quotas", "url": "https://developers.google.com/gmail/api/reference/quota", "kind": "official-docs" },
       { "label": "Credentials console", "url": "https://console.cloud.google.com/apis/credentials", "kind": "portal" }
     ],
-    "disclaimer": "Console behaviour and scope classifications were confirmed on 2026-12-18. Money and timeline figures are ranges drawn from published sources and should be treated as planning estimates."
+    "disclaimer": "Docs-based guide assembled from Google's public documentation on 2026-12-22. It was not manually tested in the live Cloud Console, so confirm consent-screen behaviour and scope classifications before production. Money and timeline figures are ranges drawn from published sources and should be treated as planning estimates."
   }
 }

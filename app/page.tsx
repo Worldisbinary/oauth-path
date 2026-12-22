@@ -8,7 +8,7 @@ const PILLARS = [
   {
     icon: FileCheck2,
     title: "Researched, not summarized",
-    body: "Each pre-built guide was checked against the provider's real developer portal. Claims are split into tested, docs-based, and could-not-verify.",
+    body: "Each pre-built guide is assembled from official documentation and labeled Docs-Based. Tested claims are kept separate from docs-based notes and open questions.",
   },
   {
     icon: Bot,
@@ -31,7 +31,7 @@ export default function HomePage() {
           <div className="mx-auto max-w-3xl text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-600 shadow-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              {libraryStats.total} hand-researched guides · {libraryStats.verified} checked against live portals
+              {libraryStats.total} hand-researched guides · {libraryStats.verified} portal-verified · {libraryStats.docsBased} docs-based
             </div>
 
             <h1 className="mt-6 text-balance text-4xl font-semibold tracking-tight text-zinc-900 sm:text-[56px] sm:leading-[1.05]">

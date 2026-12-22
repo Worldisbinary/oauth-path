@@ -25,13 +25,18 @@ export function guideToMarkdown(guide: OAuthGuide): string {
   push(`- **Approval wait:** ${guide.approvalTime}`);
   push(`- **Managed OAuth available:** ${guide.managedOAuth.available ? "Yes" : "No"} (${guide.managedOAuth.provider})`);
   push(`- **Confidence:** ${CONFIDENCE_LABEL[guide.confidence]}`);
-  push(`- **Guide source:** ${guide.generatedBy === "live-agent" ? "Live Agent Generated" : "Hand-verified library"}`);
-  push(`- **Last verified:** ${formatDate(guide.lastVerified)}`);
+  push(`- **Guide source:** ${guide.generatedBy === "live-agent" ? "Live Agent Generated" : "Hand-researched library"}`);
+  push(`- **Last updated:** ${formatDate(guide.lastUpdated)}`);
   push("");
 
   if (guide.generatedBy === "live-agent") {
     push(
       "> **Live Agent Generated — Docs-Based (Verify before production).** This guide was produced by an LLM from public documentation. It was not exercised against the provider's portal.",
+      "",
+    );
+  } else if (guide.confidence !== "verified") {
+    push(
+      "> **Docs-Based — Verify before production.** This guide was assembled from official documentation and was not manually tested in the live provider portal.",
       "",
     );
   }
@@ -96,7 +101,7 @@ export function guideToMarkdown(guide: OAuthGuide): string {
   });
 
   push("## Evidence & honesty", "");
-  push("**Tested / confirmed:**", "");
+  push("**Tested in a live portal:**", "");
   if (guide.evidence.tested.length === 0) {
     push("- Nothing — this guide was not exercised against the provider portal.");
   } else {
@@ -111,7 +116,7 @@ export function guideToMarkdown(guide: OAuthGuide): string {
   }
   push("");
   push("---", "");
-  push(`Generated with OAuth Path · Last verified ${formatDate(guide.lastVerified)}`, "");
+  push(`Generated with OAuth Path · Last updated ${formatDate(guide.lastUpdated)}`, "");
 
   return lines.join("\n");
 }

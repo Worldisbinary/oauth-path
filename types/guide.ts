@@ -1,7 +1,7 @@
 /**
  * OAuth Path — canonical guide schema.
  *
- * Every guide (hand-verified or live-agent generated) renders through this exact
+ * Every guide (hand-researched or live-agent generated) renders through this exact
  * shape. `lib/schema.ts` mirrors it in Zod so untrusted LLM output can never
  * reach the UI without passing validation.
  */
@@ -61,7 +61,7 @@ export interface AgentHumanSplit {
 }
 
 export interface GuideEvidence {
-  /** Claims a human confirmed by looking at the real portal or docs page. */
+  /** Claims a human actually exercised in a live provider portal. */
   tested: string[];
   /** Claims that could not be confirmed, stated plainly. */
   couldNotVerify: string[];
@@ -114,9 +114,9 @@ export interface OAuthGuide {
   approvalSpeed: ApprovalSpeed;
 
   confidence: Confidence;
-  generatedBy: "hand-verified" | "live-agent";
-  /** ISO date (YYYY-MM-DD). */
-  lastVerified: string;
+  generatedBy: "hand-researched" | "live-agent";
+  /** ISO date (YYYY-MM-DD) of the last review or update. */
+  lastUpdated: string;
 
   summary: string;
   tags: string[];

@@ -9,9 +9,9 @@
   "setupMinutes": [3, 10],
   "approvalTime": "Instant — no review",
   "approvalSpeed": "instant",
-  "confidence": "verified",
-  "generatedBy": "hand-verified",
-  "lastVerified": "2026-12-18",
+  "confidence": "docs-based",
+  "generatedBy": "hand-researched",
+  "lastUpdated": "2026-12-22",
   "summary": "The best-case OAuth provider. Create an OAuth App, copy two credentials, ship. There is no review queue, no scope justification, and no company verification. The only real trap is that a GitHub OAuth App accepts exactly one callback URL.",
   "tags": ["repos", "pull requests", "issues", "actions", "code search"],
   "managedOAuth": {
@@ -147,13 +147,12 @@
     }
   ],
   "evidence": {
-    "tested": [
-      "Created an OAuth App on a personal account and confirmed it appears in the app list with no review or pending state.",
-      "Confirmed the callback URL field is a single input — GitHub OAuth Apps do not support multiple redirect URIs, unlike GitHub Apps which allow up to 10.",
-      "Confirmed the client secret is displayed once at generation and that regenerating it replaces the previous value rather than adding a second one.",
-      "Read the documented rate limit of 5,000 requests/hour per authenticated user for OAuth apps."
-    ],
+    "tested": [],
     "couldNotVerify": [
+      "Portal walkthrough not performed: creating an OAuth App and seeing it appear with no review state is based on GitHub's public documentation, not a signed-in portal session.",
+      "The callback URL field being a single input — and GitHub Apps allowing up to 10 — is documented behaviour, not tested in the GitHub settings UI.",
+      "The client secret being displayed once and regeneration replacing the previous value is documented behaviour, not observed in a live app.",
+      "The documented rate limit of 5,000 requests/hour per authenticated user was read from GitHub docs, not measured against a live token.",
       "Whether an org-owned OAuth App creation requires explicit owner approval on every plan tier — this appears to depend on org settings we could not toggle.",
       "Real-world behaviour of GitHub's abuse detection when an agent creates many apps in a short window."
     ],
@@ -163,6 +162,6 @@
       { "label": "Rate limits for the REST API", "url": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api", "kind": "official-docs" },
       { "label": "OAuth Apps settings page", "url": "https://github.com/settings/developers", "kind": "portal" }
     ],
-    "disclaimer": "Walked the real portal and the documented limits on 2026-12-18. Timings are for a developer who already has a GitHub account."
+    "disclaimer": "Docs-based guide assembled from GitHub's public documentation on 2026-12-22. It was not manually tested in the live developer portal, so confirm console labels, callback URL rules, and rate limits before production. Timings assume a developer who already has a GitHub account."
   }
 }

@@ -48,7 +48,7 @@ const HONESTY_POINTS = [
   {
     icon: Braces,
     title: "Output is validated, not trusted",
-    body: "The response must satisfy the same schema as the hand-researched guides, or it gets one repair pass and then fails loudly with the validation errors.",
+    body: "The response must satisfy the same schema as the hand-researched library guides, or it gets one repair pass and then fails loudly with the validation errors.",
   },
   {
     icon: ShieldAlert,
@@ -204,7 +204,7 @@ export function GenerateClient() {
                     : "No LLM key configured on this deployment"
                   : "Checking model configuration…"}
               </span>
-              <span>Takes roughly 15–40 seconds</span>
+              <span>Takes roughly 15–90 seconds</span>
             </div>
           </form>
 
@@ -286,7 +286,7 @@ export function GenerateClient() {
                   <pre className="mt-3 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-[12.5px] leading-relaxed text-zinc-100">
 {`LLM_API_KEY=sk-your-key
 LLM_BASE_URL=https://api.deepseek.com/v1
-LLM_MODEL=deepseek-chat`}
+LLM_MODEL=deepseek-flash`}
                   </pre>
                   <div className="mt-4 flex flex-wrap items-center gap-2">
                     <Link href="/guides/live-stripe-sample" className="btn-secondary">

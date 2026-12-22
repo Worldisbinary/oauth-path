@@ -65,7 +65,7 @@ export function Footer() {
       <div className="border-t border-zinc-100">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>Guides are research aids, not legal or procurement advice. Confirm against the live portal before production.</p>
-          <p>Every claim is labeled: Verified, Docs-Based, or Uncertain.</p>
+          <p>Every guide is labeled Verified, Docs-Based, or Uncertain — and none claims Verified without portal testing.</p>
         </div>
       </div>
     </footer>

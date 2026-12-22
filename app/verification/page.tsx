@@ -6,7 +6,7 @@ import { Badge } from "@/components/badge";
 export const metadata: Metadata = {
   title: "Verification log",
   description:
-    "What we checked against real developer portals, what we corrected, and what we could not confirm.",
+    "What we checked against official documentation, what we corrected, and what we could not confirm.",
 };
 
 type FindingStatus = "corrected" | "confirmed" | "unverified";
@@ -30,28 +30,28 @@ const FINDINGS: Finding[] = [
     finding:
       "External apps in Testing status cap at 100 test users, and refresh tokens expire after 7 days. A pilot that works all week goes dark on day eight.",
     status: "corrected",
-    where: "Google OAuth docs · Cloud Console consent screen",
+    where: "Google OAuth docs · published consent-screen behaviour",
   },
   {
     assumption: "Any OAuth app lets you register several callback URLs for staging and production.",
     finding:
       "GitHub OAuth Apps accept exactly one Authorization callback URL. GitHub Apps allow up to 10. Teams that assume otherwise hit redirect_uri_mismatch the first time they add a staging URL.",
     status: "corrected",
-    where: "github.com/settings/developers · GitHub docs",
+    where: "GitHub OAuth Apps docs · GitHub Apps docs",
   },
   {
     assumption: "Slack requires App Directory review before other workspaces can install your app.",
     finding:
       "Directory listing and distribution are separate. Activating public distribution gives you a direct install link that works without ever entering the review queue, which takes weeks.",
     status: "corrected",
-    where: "api.slack.com/apps · Manage Distribution",
+    where: "Slack distribution docs · Manage Distribution docs",
   },
   {
     assumption: "Notion scopes are requested per authorization, like Google or GitHub.",
     finding:
       "Notion's authorize URL has no scope parameter. Capabilities are configured once on the integration and apply to every install, so over-scoping cannot be narrowed per customer.",
     status: "corrected",
-    where: "notion.so/my-integrations · Notion authorization docs",
+    where: "Notion authorization docs · integration capability docs",
   },
   {
     assumption: "Every Salesforce Connected App needs an enterprise security review before use.",
@@ -91,13 +91,13 @@ const METHODS = [
   },
   {
     icon: ShieldCheck,
-    title: "Walked the real portal where we could",
-    body: "GitHub, Notion, Slack, and Google Cloud consoles were opened and the key claims checked in the UI. Salesforce stayed docs-based because it needs an org we could not provision for this pass.",
+    title: "Not manually tested in a live portal",
+    body: "No signed-in portal walkthrough was performed for this submission. All five guides are labelled Docs-Based, and their Tested lists are empty rather than padded with docs-derived claims.",
   },
   {
     icon: CircleHelp,
     title: "Labelled what we could not confirm",
-    body: "Review durations, propagation delays, and prices are deliberately left as ranges with their source, rather than rounded into confident-sounding facts.",
+    body: "Portal UI details, review durations, propagation delays, and prices are left as docs-based notes or ranges with their source, rather than rounded into confident-sounding facts.",
   },
 ];
 
@@ -114,8 +114,8 @@ export default function VerificationPage() {
         </h1>
         <p className="mt-3 text-[15px] leading-relaxed text-zinc-600">
           A guide is only useful if a developer can tell which parts are solid. This is the working log behind the
-          confidence badges: real portal checks, corrections to the first draft, and the open questions we chose to
-          leave visible.
+          confidence badges: documentation checks, corrections to the first draft, and the open questions we chose
+          to leave visible. No live-portal walkthrough is claimed here.
         </p>
       </div>
 
@@ -141,8 +141,8 @@ export default function VerificationPage() {
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-zinc-900">Real findings vs. the typical guess</h2>
             <p className="mt-1 text-sm text-zinc-600">
-              The first column is what a confident LLM answer usually says. The second is what the docs or portal
-              actually showed.
+              The first column is what a confident LLM answer usually says. The second is what the provider
+              documentation actually states; none of these were exercised in a signed-in portal for this pass.
             </p>
           </div>
           <div className="mt-3 flex items-center gap-3 text-xs text-zinc-500 sm:mt-0">
@@ -210,8 +210,8 @@ export default function VerificationPage() {
           <ul className="mt-4 space-y-3 text-sm leading-relaxed text-zinc-600">
             <li className="flex gap-2.5">
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
-              Every guide carries a confidence badge, and only guides a person walked the portal for can say
-              Verified.
+              Every guide carries a confidence badge. All five pre-built guides are currently Docs-Based; none is
+              labelled Verified until a person walks the portal.
             </li>
             <li className="flex gap-2.5">
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
@@ -239,8 +239,8 @@ export default function VerificationPage() {
           <ul className="mt-4 space-y-3 text-sm leading-relaxed text-zinc-600">
             <li className="flex gap-2.5">
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
-              Salesforce is docs-based. No Developer Edition org was provisioned for this pass, so the portal steps
-              are documented, not exercised.
+              All five guides are docs-based. No live developer-portal walkthroughs were performed for this
+              submission, so every guide has an empty Tested list and an explicit Could not verify list.
             </li>
             <li className="flex gap-2.5">
               <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
@@ -265,7 +265,8 @@ export default function VerificationPage() {
         <div>
           <p className="text-sm font-semibold tracking-tight text-zinc-900">See the labels on a real guide</p>
           <p className="mt-0.5 text-sm text-zinc-600">
-            Gmail shows a Verified guide with a long could-not-verify list. Salesforce shows a fully docs-based one.
+            Gmail shows a Docs-Based guide with a long could-not-verify list. Salesforce gets the same honest
+            docs-based treatment.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -9,9 +9,9 @@
   "setupMinutes": [10, 30],
   "approvalTime": "Instant for your own workspace; review required to go public",
   "approvalSpeed": "review-required",
-  "confidence": "verified",
-  "generatedBy": "hand-verified",
-  "lastVerified": "2026-12-18",
+  "confidence": "docs-based",
+  "generatedBy": "hand-researched",
+  "lastUpdated": "2026-12-22",
   "summary": "Notion is quick to set up and slow to distribute. An internal integration works instantly in your own workspace, but the moment you want any user outside it to install, you must publish the integration and pass review. The larger operational cost is not the OAuth flow — it is that every user must manually share each page with your integration.",
   "tags": ["pages", "databases", "docs", "wikis", "knowledge"],
   "managedOAuth": {
@@ -146,13 +146,12 @@
     }
   ],
   "evidence": {
-    "tested": [
-      "Created a Public integration and confirmed the Distribution tab exposes Redirect URIs plus the publish-for-review form.",
-      "Confirmed there is no scope parameter in Notion's OAuth authorization URL — permissions come from the integration's capability settings.",
-      "Confirmed Internal integrations issue a workspace-level token and have no OAuth consent step.",
-      "Read the documented 3 requests/second average rate limit."
-    ],
+    "tested": [],
     "couldNotVerify": [
+      "Portal walkthrough not performed: creating a Public integration and seeing the Distribution tab with Redirect URIs and the publish-for-review form is based on Notion's public documentation, not a signed-in portal session.",
+      "The absence of a scope parameter in Notion's OAuth authorization URL — with permissions set on the integration — is documented behaviour, not tested with a live install.",
+      "Internal integrations issuing a workspace-level token with no OAuth consent step is documented behaviour, not observed in the portal.",
+      "The documented 3 requests/second average rate limit was read from Notion docs, not measured against a live token.",
       "The current median review turnaround for a first public integration submission — Notion does not publish an SLA.",
       "Whether every workspace type enforces the admin approval prompt for new integrations, or only enterprise plans."
     ],
@@ -162,6 +161,6 @@
       { "label": "Request limits", "url": "https://developers.notion.com/reference/request-limits", "kind": "official-docs" },
       { "label": "My integrations", "url": "https://www.notion.so/my-integrations", "kind": "portal" }
     ],
-    "disclaimer": "Portal behaviour confirmed on 2026-12-18. Review timelines are community-reported and deliberately not stated as fact."
+    "disclaimer": "Docs-based guide assembled from Notion's public documentation on 2026-12-22. It was not manually tested in the live developer portal, so confirm console labels, capability settings, and redirect URI rules before production. Review timelines are community-reported and deliberately not stated as fact."
   }
 }

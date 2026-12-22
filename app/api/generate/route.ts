@@ -12,7 +12,7 @@ import type { GenerateErrorCode, GenerateResponse, OAuthGuide } from "@/types/gu
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const MAX_INPUT_LENGTH = 120;
 
@@ -36,7 +36,7 @@ function getConfig(): LlmConfig {
   return {
     apiKey: process.env.LLM_API_KEY?.trim() || undefined,
     baseUrl: (process.env.LLM_BASE_URL?.trim() || "https://api.deepseek.com/v1").replace(/\/+$/, ""),
-    model: process.env.LLM_MODEL?.trim() || "deepseek-chat",
+    model: process.env.LLM_MODEL?.trim() || "deepseek-flash",
   };
 }
 
@@ -69,9 +69,9 @@ class UpstreamError extends Error {
 
 async function callLlm(config: LlmConfig, messages: ChatMessage[]): Promise<string> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45_000);
+  const timeout = setTimeout(() => controller.abort(), 90_000);
 
-  const request = (useJsonMode: boolean) =>
+  const request = (useJsonMode: boolean, useReasoningEffort: boolean) =>
     fetch(`${config.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
@@ -81,27 +81,75 @@ async function callLlm(config: LlmConfig, messages: ChatMessage[]): Promise<stri
       body: JSON.stringify({
         model: config.model,
         temperature: 0.2,
+        ...(useReasoningEffort ? { reasoning_effort: "none" } : {}),
         messages,
         ...(useJsonMode ? { response_format: { type: "json_object" } } : {}),
       }),
       signal: controller.signal,
     });
 
-  try {
-    let response = await request(true);
+  const mentionsReasoningEffort = (body: string) => {
+    const lower = body.toLowerCase();
+    return (
+      lower.includes("reasoning_effort") ||
+      lower.includes("reasoning effort") ||
+      lower.includes("thinking level") ||
+      lower.includes("thinking_level") ||
+      lower.includes("thinking budget") ||
+      lower.includes("thinking_budget")
+    );
+  };
+  const mentionsJsonMode = (body: string) =>
+    body.toLowerCase().includes("response_format") || body.toLowerCase().includes("json_object");
 
-    // Some OpenAI-compatible providers reject response_format. Retry once without it.
-    if (!response.ok && response.status === 400) {
+  try {
+    let useJsonMode = true;
+    let useReasoningEffort = true;
+    let response = await request(useJsonMode, useReasoningEffort);
+    let rejectedBody: string | null = null;
+
+    // Some OpenAI-compatible providers reject response_format or reasoning_effort.
+    // Detect the rejected optional field(s) from the 400 body and retry without them,
+    // rather than failing the whole generation on a fast-config hint.
+    if (response.status === 400) {
       const body = await response.text();
-      if (body.toLowerCase().includes("response_format")) {
-        response = await request(false);
+      const rejectsReasoning = mentionsReasoningEffort(body);
+      const rejectsJson = mentionsJsonMode(body);
+
+      if (rejectsReasoning || rejectsJson) {
+        if (rejectsReasoning) useReasoningEffort = false;
+        if (rejectsJson) useJsonMode = false;
+        response = await request(useJsonMode, useReasoningEffort);
+
+        if (response.status === 400) {
+          const secondBody = await response.text();
+          const secondRejectsReasoning = useReasoningEffort && mentionsReasoningEffort(secondBody);
+          const secondRejectsJson = useJsonMode && mentionsJsonMode(secondBody);
+          if (secondRejectsReasoning || secondRejectsJson) {
+            useReasoningEffort = false;
+            useJsonMode = false;
+            response = await request(false, false);
+          } else {
+            rejectedBody = secondBody;
+          }
+        }
       } else {
-        throw new UpstreamError("upstream_error", `Provider rejected the request (400): ${body.slice(0, 300)}`);
+        rejectedBody = body;
       }
     }
 
+    // Providers can return transient 503 "high demand" responses. Retry a few
+    // times with a short backoff using the same payload before surfacing the error.
+    let transientAttempts = 0;
+    while (response.status === 503 && transientAttempts < 3) {
+      transientAttempts += 1;
+      await new Promise((resolve) => setTimeout(resolve, 500 * transientAttempts));
+      rejectedBody = null;
+      response = await request(useJsonMode, useReasoningEffort);
+    }
+
     if (!response.ok) {
-      const body = await response.text();
+      const body = rejectedBody ?? (await response.text());
       if (response.status === 401 || response.status === 403) {
         throw new UpstreamError(
           "upstream_auth",
@@ -113,6 +161,9 @@ async function callLlm(config: LlmConfig, messages: ChatMessage[]): Promise<stri
           "upstream_rate_limit",
           "The LLM provider rate-limited this request. Wait a moment and try again, or check your plan's quota.",
         );
+      }
+      if (response.status === 400) {
+        throw new UpstreamError("upstream_error", `Provider rejected the request (400): ${body.slice(0, 300)}`);
       }
       throw new UpstreamError(
         "upstream_error",
@@ -129,7 +180,7 @@ async function callLlm(config: LlmConfig, messages: ChatMessage[]): Promise<stri
   } catch (error) {
     if (error instanceof UpstreamError) throw error;
     if (error instanceof Error && error.name === "AbortError") {
-      throw new UpstreamError("upstream_error", "The LLM provider timed out after 45 seconds. Try again.");
+      throw new UpstreamError("upstream_error", "The LLM provider timed out after 90 seconds. Try again.");
     }
     throw new UpstreamError(
       "upstream_error",
