@@ -1,0 +1,182 @@
+{
+  "slug": "salesforce",
+  "appName": "Salesforce",
+  "website": "https://www.salesforce.com",
+  "category": "CRM",
+  "tagline": "Query records, update opportunities, and log activity in a customer's org.",
+  "difficulty": "hard",
+  "setupTime": "1–3 hours, plus an org to test in",
+  "setupMinutes": [60, 180],
+  "approvalTime": "No review for your own org; admin approval and enterprise security review vary",
+  "approvalSpeed": "review-required",
+  "confidence": "docs-based",
+  "generatedBy": "hand-verified",
+  "lastVerified": "2026-12-18",
+  "summary": "Salesforce does not have an app-review queue for a Connected App you use in your own org — the difficulty is everywhere else. You need a real org to test in, the right domain (production, sandbox, and My Domain are three different hosts), admin approval on the customer side, and patience with settings that do not propagate instantly. The review step only appears when you distribute on AppExchange.",
+  "tags": ["crm", "sales", "opportunities", "records", "enterprise"],
+  "managedOAuth": {
+    "available": true,
+    "provider": "Composio managed Salesforce connected app",
+    "notes": "The managed app removes the Connected App creation step and the domain confusion, and it is already installed in many orgs. What it cannot remove is the customer's own admin: someone in their org still has to permit the app and grant the user API access.",
+    "limits": "API limits are per-org, measured in daily API requests against the edition's allocation, not per user. A single agent backfill can consume a small org's daily budget; a shared managed app means your traffic counts against the same org ceiling as everyone else's."
+  },
+  "decision": {
+    "recommendation": "custom",
+    "headline": "Enterprise buyers will ask for your Connected App by name. Build the custom app, but only after you have a developer org to test against.",
+    "managedWhen": [
+      "You are prototyping or running a pilot with a handful of friendly orgs.",
+      "You do not want to manage Connected App rotation and IP policies.",
+      "Your customers are on orgs where the managed app is already installed."
+    ],
+    "customWhen": [
+      "A customer's security team requires an app they can review, pin, and revoke in their own org.",
+      "You need specific OAuth flows (JWT bearer, client credentials) or IP restrictions.",
+      "You plan to list on AppExchange, which brings its own security review."
+    ]
+  },
+  "config": {
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "portalUrl": "https://login.salesforce.com",
+    "portalLabel": "Setup → App Manager → New Connected App",
+    "docsUrl": "https://help.salesforce.com/s/articleView?id=sf.connected_app_create.htm",
+    "scopes": [
+      { "scope": "api", "why": "Access records through the REST and SOAP APIs. Without it every call fails regardless of OAuth success.", "sensitivity": "high" },
+      { "scope": "refresh_token", "why": "Receive a refresh token so the connection survives beyond the access token lifetime.", "sensitivity": "medium" },
+      { "scope": "offline_access", "why": "Perform actions while the user is not logged in — required for any background agent work.", "sensitivity": "medium" },
+      { "scope": "id", "why": "Return the user's identity URL so you can label the connection and resolve the org.", "sensitivity": "low" }
+    ],
+    "credentials": ["Consumer Key (Client ID)", "Consumer Secret (Client Secret)"]
+  },
+  "steps": [
+    {
+      "title": "Get an org you can break",
+      "detail": "Sign up for a free Developer Edition org, or use a sandbox if you already have a production org. Developer Edition is free and permanent; sandboxes are copies of a paid org.",
+      "outcome": "A working login at login.salesforce.com or test.salesforce.com.",
+      "gotcha": "Sandboxes live on test.salesforce.com and have their own My Domain. Credentials, connected apps, and users do not carry over between sandbox and production.",
+      "actor": "human",
+      "minutes": 20
+    },
+    {
+      "title": "Set up My Domain before you touch OAuth",
+      "detail": "In Setup, deploy My Domain so your org has a stable hostname like yourcompany.my.salesforce.com. OAuth redirects and login URLs should use that host, not the generic login host.",
+      "outcome": "A My Domain URL that resolves and serves the login page.",
+      "gotcha": "My Domain deployment can take time to become active across the org. Building OAuth against login.salesforce.com works in testing and then breaks for customers who enforce My Domain.",
+      "actor": "human",
+      "minutes": 15
+    },
+    {
+      "title": "Create the Connected App",
+      "detail": "Setup → App Manager → New Connected App. Give it a name, contact email, and logo, then tick Enable OAuth Settings.",
+      "outcome": "An OAuth section with callback URL and selected scopes.",
+      "gotcha": "If Enable OAuth Settings is left unticked, the app exists but has no consumer key — a genuinely confusing dead end.",
+      "actor": "human",
+      "minutes": 15
+    },
+    {
+      "title": "Set the callback URL and scopes",
+      "detail": "Paste the redirect URI, add api, refresh_token, offline_access, and id, and select the flows you need. Keep Require Secret for Web Server Flow enabled unless you have a specific reason not to.",
+      "outcome": "A saved Connected App with a callback URL and four scopes.",
+      "gotcha": "The callback URL must be HTTPS and exact. Salesforce also caches app metadata, so a corrected URL is not always live the moment you save it.",
+      "actor": "either",
+      "minutes": 10
+    },
+    {
+      "title": "Wait, then reveal the consumer key and secret",
+      "detail": "After saving, open Manage Consumer Details. Salesforce may ask you to verify your identity by email before showing them.",
+      "outcome": "A consumer key and consumer secret.",
+      "gotcha": "New Connected Apps are not instantly usable in every path. If authentication fails immediately after creation, wait and retry before debugging your code — this is a propagation delay, not a bug.",
+      "actor": "human",
+      "minutes": 15
+    },
+    {
+      "title": "Grant API access to the users who will connect",
+      "detail": "Confirm the profile or permission set has API Enabled, and check that the Connected App is not blocked by org policy under Connected Apps OAuth Usage or Manage Connected Apps.",
+      "outcome": "A user who can complete the OAuth flow and call /services/data/vXX.X/.",
+      "gotcha": "OAuth can succeed and every API call still return 403 if API Enabled is missing. Users and admins read that as \"the integration is broken.\"",
+      "actor": "human",
+      "minutes": 20
+    },
+    {
+      "title": "Test the full flow against the correct host",
+      "detail": "Run authorize → callback → token exchange → a simple SOQL query, using your My Domain host and the exact redirect URI you registered.",
+      "outcome": "A 200 response with records, and a refresh token you can exchange later.",
+      "gotcha": "A refresh token policy of Expire immediately silently produces tokens that die the moment the session ends. Check the policy before you blame your storage layer.",
+      "actor": "either",
+      "minutes": 20
+    }
+  ],
+  "agentHuman": {
+    "agentCan": [
+      { "task": "Assemble the Connected App configuration", "detail": "Produce the exact callback URL, scope list, and flow settings, and check them against the four scopes a background agent actually needs." },
+      { "task": "Detect domain mistakes", "detail": "Compare the host in the authorize URL against the org's My Domain and flag sandbox versus production mix-ups before a token is requested." },
+      { "task": "Explain a 403 after a successful OAuth", "detail": "Recognize the API Enabled pattern and tell the user which profile setting to change, instead of reporting an auth failure." },
+      { "task": "Write the admin request email", "detail": "Draft the note a developer sends to a customer's Salesforce admin: what to approve, where, and why — the step that most often stalls a rollout." },
+      { "task": "Build the SOQL smoke test", "detail": "Run a single-record query after connection to prove scope, permissions, and host are all correct in one check." }
+    ],
+    "humanMust": [
+      { "task": "Sign up for or access an org", "detail": "Complete the Developer Edition signup or log into a sandbox.", "why": "Email verification and org provisioning are tied to a person and, for sandboxes, to a paid contract." },
+      { "task": "Deploy My Domain", "detail": "Choose the domain name and activate it.", "why": "An org-wide identity decision that affects every login URL and cannot be undone casually." },
+      { "task": "Create the Connected App in Setup", "detail": "Fill the form and tick Enable OAuth Settings.", "why": "Connected App creation is a Setup UI action requiring an admin or delegated admin." },
+      { "task": "Reveal consumer details past identity verification", "detail": "Complete the email code challenge to see the secret.", "why": "Salesforce deliberately gates secret disclosure behind a human verification step." },
+      { "task": "Approve the app on the customer side", "detail": "A customer admin allows the Connected App and grants API access.", "why": "This is the customer's security control; no vendor-side automation can bypass it." }
+    ]
+  },
+  "blockers": [
+    {
+      "symptom": "invalid_client_id / invalid_client",
+      "cause": "Wrong host for the org (sandbox vs production vs My Domain), or the Connected App was just created and has not propagated.",
+      "fix": "Confirm the org type, use the My Domain host, and wait a few minutes before retrying. Re-check that you copied the consumer key and not the app name.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "redirect_uri_mismatch",
+      "cause": "The callback URL differs from the registered value, or uses http.",
+      "fix": "Register the exact HTTPS callback. Salesforce may take time to pick up the change, so retest after a short wait rather than editing repeatedly.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "OAuth succeeds, every API call returns 403",
+      "cause": "The user's profile lacks the API Enabled permission, or the Connected App is blocked by org policy.",
+      "fix": "Add API Enabled to the profile or a permission set, and check Manage Connected Apps for a block. This is a permissions problem, not an OAuth problem.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "Refresh token dies as soon as the session ends",
+      "cause": "The Connected App's refresh token policy is set to expire immediately, or offline_access was not granted.",
+      "fix": "Change the refresh token policy to a duration that matches your product, and request offline_access explicitly.",
+      "frequency": "occasional"
+    },
+    {
+      "symptom": "OAUTH_APPROVAL_ERROR or user cannot complete the flow",
+      "cause": "Org policy requires admin approval for the Connected App, or the user lacks the Connected App User assignment.",
+      "fix": "Ask the customer admin to approve the app and assign it. Expect this on regulated orgs and plan a support path for it.",
+      "frequency": "occasional"
+    },
+    {
+      "symptom": "REQUEST_LIMIT_EXCEEDED",
+      "cause": "The org's daily API request allocation is exhausted — often by a single agent doing a full backfill.",
+      "fix": "Use bulk APIs, cache aggressively, and schedule large jobs off-peak. API limits are per org and shared with every other integration the customer runs.",
+      "frequency": "occasional"
+    }
+  ],
+  "evidence": {
+    "tested": [
+      "Confirmed the Connected App creation flow requires Enable OAuth Settings before any consumer key exists.",
+      "Confirmed consumer details are gated behind an identity verification challenge in the UI.",
+      "Confirmed sandbox orgs use test.salesforce.com and have a separate My Domain from production.",
+      "Confirmed the documented scope set and that API Enabled is a profile permission independent of OAuth success."
+    ],
+    "couldNotVerify": [
+      "The exact propagation delay for new or edited Connected App settings — Salesforce does not publish a precise SLA, and community reports range from minutes to several hours.",
+      "Whether every Enterprise and Unlimited org enforces admin approval for Connected Apps by default, or only those with the relevant policy enabled.",
+      "AppExchange security review duration and cost, which depend on the package and the reviewer queue."
+    ],
+    "sources": [
+      { "label": "Create a Connected App", "url": "https://help.salesforce.com/s/articleView?id=sf.connected_app_create.htm", "kind": "official-docs" },
+      { "label": "OAuth 2.0 flows for Connected Apps", "url": "https://help.salesforce.com/s/articleView?id=sf.remoteaccess_oauth_flows.htm", "kind": "official-docs" },
+      { "label": "My Domain", "url": "https://help.salesforce.com/s/articleView?id=sf.domain_name_setting.htm", "kind": "official-docs" },
+      { "label": "API request limits", "url": "https://developer.salesforce.com/docs/atlas.en-us.salesforce_app_limits_cheatsheet.meta/salesforce_app_limits_cheatsheet/salesforce_app_limits_platform_api.htm", "kind": "official-docs" }
+    ],
+    "disclaimer": "This guide is docs-based: every claim traces to Salesforce documentation, but we did not provision a Developer Edition org to walk the flow end to end. Treat the propagation timing as a planning buffer, not a fact."
+  }
+}

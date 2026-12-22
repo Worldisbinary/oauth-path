@@ -1,0 +1,141 @@
+{
+  "slug": "live-stripe-sample",
+  "appName": "Stripe",
+  "website": "https://stripe.com",
+  "category": "Payments",
+  "tagline": "Create charges, read balances, and manage customers on a connected account.",
+  "difficulty": "medium",
+  "setupTime": "~30 minutes",
+  "setupMinutes": [20, 60],
+  "approvalTime": "Instant for the platform; account onboarding is separate",
+  "approvalSpeed": "instant",
+  "confidence": "docs-based",
+  "generatedBy": "live-agent",
+  "lastVerified": "2026-12-19",
+  "summary": "Stripe's OAuth is unusual in a useful way: the OAuth app is a Connect platform, and the 'scopes' are a single read_only or read_write flag rather than a permission list. Creating the platform is instant, but each connected account still has to complete Stripe's own onboarding before it can move money.",
+  "tags": ["payments", "connect", "invoices", "customers", "billing"],
+  "managedOAuth": {
+    "available": true,
+    "provider": "Composio managed Stripe app",
+    "notes": "The managed app lets users connect a Stripe account with an API key or the managed OAuth flow, without you registering a Connect platform. For simple read/write automation this is materially less work.",
+    "limits": "Stripe rate limits are per account and per endpoint, commonly around 100 read and 100 write operations per second in live mode, lower in test mode. Connect platforms also see per-connected-account limits."
+  },
+  "decision": {
+    "recommendation": "either",
+    "headline": "If you are building an agent that acts on a merchant's account, Connect OAuth is the right primitive. If you just need a user's own Stripe data, the managed app is faster.",
+    "managedWhen": [
+      "Users connect their own Stripe account for read/write automation.",
+      "You do not need to take a platform fee or manage connected account onboarding."
+    ],
+    "customWhen": [
+      "You are building a platform where merchants connect and you take a cut.",
+      "You need the connected account's own dashboard and onboarding handled by Stripe."
+    ]
+  },
+  "config": {
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "portalUrl": "https://dashboard.stripe.com/settings/connect",
+    "portalLabel": "Stripe Dashboard → Settings → Connect → OAuth",
+    "docsUrl": "https://docs.stripe.com/connect/oauth-reference",
+    "scopes": [
+      { "scope": "read_write", "why": "Full read and write access to the connected account. Required to create charges or modify customers.", "sensitivity": "high" },
+      { "scope": "read_only", "why": "Read-only access to the connected account. The safer default for analytics or reporting agents.", "sensitivity": "medium" }
+    ],
+    "credentials": ["Client ID (ca_...)", "Secret Key"]
+  },
+  "steps": [
+    {
+      "title": "Enable Connect on your platform account",
+      "detail": "In the Stripe Dashboard, open Settings → Connect and complete platform setup. Stripe asks for platform details and may require business verification.",
+      "outcome": "A Connect-enabled account with an OAuth client ID.",
+      "gotcha": "Without Connect enabled there is no OAuth client ID — the settings page simply does not offer it.",
+      "actor": "human",
+      "minutes": 15
+    },
+    {
+      "title": "Copy the OAuth client ID",
+      "detail": "The client ID starts with ca_ and is public. It identifies your platform in the authorize URL.",
+      "outcome": "A ca_... client ID.",
+      "gotcha": "The ca_ client ID is not the same as the sk_ secret key. Mixing them up produces an invalid_client error.",
+      "actor": "either",
+      "minutes": 2
+    },
+    {
+      "title": "Register the redirect URI",
+      "detail": "Add your callback URL in the Connect OAuth settings. Stripe requires an exact match and HTTPS outside localhost.",
+      "outcome": "The redirect URI saved on the platform settings.",
+      "gotcha": "Stripe appends the authorization code and state to your redirect URI, so any existing query string on your callback will be overwritten.",
+      "actor": "either",
+      "minutes": 3
+    },
+    {
+      "title": "Run the authorize flow with a test connected account",
+      "detail": "Send the user to connect.stripe.com/oauth/authorize with your client_id, the redirect_uri, and scope=read_write. Exchange the returned code at /oauth/token.",
+      "outcome": "A stripe_user_id and access token for the connected account.",
+      "gotcha": "The token response includes stripe_user_id — store it, because it is the account identifier you need for later calls, not the token itself.",
+      "actor": "either",
+      "minutes": 10
+    },
+    {
+      "title": "Handle deauthorization",
+      "detail": "Listen for the account.application.deauthorized webhook and mark the connection dead. Optionally call /oauth/deauthorize when a user disconnects from your side.",
+      "outcome": "A connection lifecycle that closes cleanly when a merchant revokes access.",
+      "gotcha": "Revoked tokens return 401 with an account_invalid code. Treat it as a disconnected account, not a transient error worth retrying.",
+      "actor": "either",
+      "minutes": 10
+    }
+  ],
+  "agentHuman": {
+    "agentCan": [
+      { "task": "Build the authorize URL", "detail": "Assemble client_id, redirect_uri, scope, and state, and validate the URI against the dashboard value." },
+      { "task": "Choose read_only vs read_write", "detail": "Map the agent's tools to the narrowest scope flag and warn when a read-only agent is about to request write access." },
+      { "task": "Parse the token response", "detail": "Extract stripe_user_id and store it as the account key rather than the token." },
+      { "task": "Draft the deauthorization handling", "detail": "Write the webhook handler and the reconnect prompt." }
+    ],
+    "humanMust": [
+      { "task": "Complete Connect platform setup", "detail": "Fill in platform details and accept Stripe's terms.", "why": "Requires business identity and a legal acceptance." },
+      { "task": "Pass Stripe's business verification", "detail": "Upload documents if Stripe requests them.", "why": "KYC is a regulated process requiring a real person and real documents." },
+      { "task": "Authorize the connection as the merchant", "detail": "Log into the connected account and approve access.", "why": "The grant belongs to the account owner." },
+      { "task": "Complete connected account onboarding", "detail": "Provide business details so the account can accept payments.", "why": "Stripe onboarding is a compliance flow tied to the merchant, not the platform." }
+    ]
+  },
+  "blockers": [
+    {
+      "symptom": "invalid_client",
+      "cause": "The client_id is wrong, or a secret key was sent where a ca_ client ID was expected.",
+      "fix": "Copy the ca_ client ID from Connect settings, not the API keys page.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "redirect_uri_mismatch",
+      "cause": "The redirect URI is not registered, or differs by scheme or path.",
+      "fix": "Register the exact URI in Connect OAuth settings and retry.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "401 account_invalid on API calls",
+      "cause": "The merchant revoked access, or the token belongs to a different account.",
+      "fix": "Mark the connection as revoked and prompt reconnection. Do not retry with the same token.",
+      "frequency": "occasional"
+    },
+    {
+      "symptom": "Connected account cannot accept payments",
+      "cause": "OAuth succeeded but the account has not completed Stripe onboarding.",
+      "fix": "Check the account's requirements and direct the merchant to finish onboarding. OAuth access and payment capability are independent.",
+      "frequency": "occasional"
+    }
+  ],
+  "evidence": {
+    "tested": [],
+    "couldNotVerify": [
+      "Everything in this guide is model-generated from public documentation and was not exercised against a live Stripe account.",
+      "Whether platform business verification is required before the OAuth client ID is issued for every account type.",
+      "Current rate-limit ceilings for Connect platforms, which Stripe documents per endpoint rather than as a single number."
+    ],
+    "sources": [
+      { "label": "Connect OAuth reference", "url": "https://docs.stripe.com/connect/oauth-reference", "kind": "official-docs" },
+      { "label": "Connect settings", "url": "https://dashboard.stripe.com/settings/connect", "kind": "portal" }
+    ],
+    "disclaimer": "Sample output from the live agent, cached so the demo works without an API key. A real generation produces the same structure with app-specific research."
+  }
+}

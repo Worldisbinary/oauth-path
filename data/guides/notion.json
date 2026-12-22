@@ -1,0 +1,167 @@
+{
+  "slug": "notion",
+  "appName": "Notion",
+  "website": "https://www.notion.so",
+  "category": "Knowledge base",
+  "tagline": "Read and write pages and databases inside a user's workspace.",
+  "difficulty": "medium",
+  "setupTime": "~15 minutes",
+  "setupMinutes": [10, 30],
+  "approvalTime": "Instant for your own workspace; review required to go public",
+  "approvalSpeed": "review-required",
+  "confidence": "verified",
+  "generatedBy": "hand-verified",
+  "lastVerified": "2026-12-18",
+  "summary": "Notion is quick to set up and slow to distribute. An internal integration works instantly in your own workspace, but the moment you want any user outside it to install, you must publish the integration and pass review. The larger operational cost is not the OAuth flow — it is that every user must manually share each page with your integration.",
+  "tags": ["pages", "databases", "docs", "wikis", "knowledge"],
+  "managedOAuth": {
+    "available": true,
+    "provider": "Composio managed Notion integration",
+    "notes": "Composio already holds a public Notion integration, so your users install it without you ever creating one or waiting on review. This removes the entire public-review step from your critical path.",
+    "limits": "Notion enforces an average of 3 requests per second per integration. Bursty agent workloads that fan out across a workspace will hit 429s; the managed app shares that ceiling with every other Composio customer using Notion."
+  },
+  "decision": {
+    "recommendation": "either",
+    "headline": "Managed gets you to production today. Custom only makes sense if Notion must show your brand and your workspace data must stay in an integration you control.",
+    "managedWhen": [
+      "You want multi-workspace installs without a Notion review cycle.",
+      "You can live with a shared 3 req/s ceiling.",
+      "You do not need to appear as your own app in Notion's integration directory."
+    ],
+    "customWhen": [
+      "Enterprise customers require an integration they can see and audit in their workspace settings.",
+      "You need capabilities (read/update/insert) scoped differently from the managed app.",
+      "Your brand must appear on the Notion authorization screen."
+    ]
+  },
+  "config": {
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "portalUrl": "https://www.notion.so/my-integrations",
+    "portalLabel": "Notion → Settings → Connections → Develop or manage integrations",
+    "docsUrl": "https://developers.notion.com/docs/authorization",
+    "scopes": [
+      { "scope": "Read content", "why": "Read pages, databases, and blocks the user has shared. The baseline capability for any retrieval agent.", "sensitivity": "medium" },
+      { "scope": "Insert content", "why": "Create new pages and append blocks — writing meeting notes, tickets, or summaries back into Notion.", "sensitivity": "medium" },
+      { "scope": "Update content", "why": "Edit existing blocks and database properties. Required for status changes and updates, and the capability most likely to need a human review internally.", "sensitivity": "high" },
+      { "scope": "Read user info", "why": "Resolve the authorizing user's name and email for attribution.", "sensitivity": "low" }
+    ],
+    "credentials": ["OAuth Client ID", "OAuth Client Secret"]
+  },
+  "steps": [
+    {
+      "title": "Create the integration and pick Public, not Internal",
+      "detail": "Go to notion.so/my-integrations → New integration. Choose the workspace it belongs to and set the type to Public so it can be installed by users through OAuth.",
+      "outcome": "An integration page with Basic Information, Capabilities, and a Distribution tab.",
+      "gotcha": "Internal integrations are the default in many tutorials. They issue a single long-lived workspace token and have no OAuth flow at all — if your consent screen never appears, this is why.",
+      "actor": "human",
+      "minutes": 3
+    },
+    {
+      "title": "Set capabilities, not per-request scopes",
+      "detail": "Under Capabilities, enable exactly the content permissions you need: Read content, Update content, Insert content, and Read user information. These are configured once on the integration and apply to every install.",
+      "outcome": "A capability set that matches the tools your agent exposes.",
+      "gotcha": "Notion does not accept a scope parameter in the OAuth request. Unlike Google or GitHub you cannot ask for fewer permissions per user — the integration's capabilities are global, so over-scoping affects everyone.",
+      "actor": "either",
+      "minutes": 3
+    },
+    {
+      "title": "Add the redirect URI (HTTPS only)",
+      "detail": "In the Distribution tab, add your redirect URI. It must be HTTPS and must match exactly what your server sends.",
+      "outcome": "The URI listed under Redirect URIs and saved.",
+      "gotcha": "No wildcards, no subdomain patterns, and plain http is rejected outside localhost. A staging URL and a production URL both need their own entry.",
+      "actor": "either",
+      "minutes": 2
+    },
+    {
+      "title": "Copy the OAuth client ID and secret",
+      "detail": "Both are on the integration's Basic Information page. The secret can be rotated later without recreating the integration.",
+      "outcome": "Two credential strings stored in your secret manager.",
+      "gotcha": "Rotating the secret immediately breaks existing installs' token refreshes. Notion does not offer an overlapping-credential window.",
+      "actor": "human",
+      "minutes": 2
+    },
+    {
+      "title": "Install into your own workspace and test the flow",
+      "detail": "Run the authorization URL, select pages to grant access to, and confirm the callback returns a code you can exchange for a token.",
+      "outcome": "A bot token in the response, and the integration listed under the workspace's Connections.",
+      "gotcha": "Selecting zero pages during install produces a valid token that can read nothing. The token succeeds and every search returns an empty result — this looks like an API bug but is a permissions bug.",
+      "actor": "either",
+      "minutes": 3
+    },
+    {
+      "title": "Publish the integration for use outside your workspace",
+      "detail": "Complete the Distribution form: name, logo, description, support contact, privacy policy, and the redirect URIs. Then submit for review.",
+      "outcome": "A submitted integration awaiting Notion review.",
+      "gotcha": "Until this is approved, only members of the workspace that owns the integration can install it. Teams routinely discover this a week before launch.",
+      "actor": "human",
+      "minutes": 10
+    }
+  ],
+  "agentHuman": {
+    "agentCan": [
+      { "task": "Choose the minimum capability set", "detail": "Map each agent tool to the Notion capability it needs and flag Update content as the one requiring the most trust." },
+      { "task": "Validate the redirect URI", "detail": "Check HTTPS, exact-path matching, and that no wildcard is present before a human pastes it." },
+      { "task": "Draft the distribution submission", "detail": "Write the description, support text, and scope justification from the integration's own capability list." },
+      { "task": "Detect empty-permission installs", "detail": "After install, call the search endpoint and warn the user if zero pages are accessible, instead of letting them hit silent empty results later." },
+      { "task": "Generate the user-facing setup page", "detail": "Produce the \"connect Notion\" instructions, including the share-a-page step most users miss." }
+    ],
+    "humanMust": [
+      { "task": "Create the integration in the Notion UI", "detail": "Sign in and complete the New integration form.", "why": "Integration creation is console-only; there is no public API to create one." },
+      { "task": "Decide the capability set", "detail": "Approve whether the integration may update existing content.", "why": "This is a product and trust decision with workspace-wide blast radius, not a technical default." },
+      { "task": "Share specific pages with the integration", "detail": "In Notion, open a page → Connections → add the integration.", "why": "Notion's permission model is page-level and user-initiated; nothing an agent does can grant access to a page the user has not shared." },
+      { "task": "Submit and answer review questions", "detail": "File the distribution form and respond to Notion's reviewers.", "why": "Review requires an accountable legal entity and a contact who can answer follow-ups." },
+      { "task": "Accept the workspace admin prompt", "detail": "On workspaces with integration restrictions, an admin must approve the install.", "why": "Enterprise workspaces gate third-party integrations behind admin consent." }
+    ]
+  },
+  "blockers": [
+    {
+      "symptom": "object_not_found on a page the user can see",
+      "cause": "The page exists but has not been shared with the integration. Notion returns 404 rather than 403 so it does not leak page existence.",
+      "fix": "Ask the user to open the page → Connections → add your integration. For databases, share the parent database, not just a child page.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "invalid_redirect_uri",
+      "cause": "The redirect URI is not registered on the integration, uses http, or differs by a trailing slash.",
+      "fix": "Register the exact production URI in the Distribution tab. Add localhost separately if you develop locally.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "OAuth flow works but the consent screen never appears",
+      "cause": "The integration was created as Internal, which uses a workspace token and skips OAuth entirely.",
+      "fix": "Create a new Public integration. Internal integrations cannot be converted.",
+      "frequency": "occasional"
+    },
+    {
+      "symptom": "429 rate_limited",
+      "cause": "Exceeding an average of 3 requests per second per integration.",
+      "fix": "Add request coalescing and back off on 429. Batch property reads instead of issuing one request per page.",
+      "frequency": "occasional"
+    },
+    {
+      "symptom": "Search returns an empty array with a 200",
+      "cause": "The token is valid but has no shared pages, or the search index has not caught up after a page was just created.",
+      "fix": "Treat empty results as a permissions signal in your UI and prompt the user to share pages. Re-query after a short delay for freshly created content.",
+      "frequency": "occasional"
+    }
+  ],
+  "evidence": {
+    "tested": [
+      "Created a Public integration and confirmed the Distribution tab exposes Redirect URIs plus the publish-for-review form.",
+      "Confirmed there is no scope parameter in Notion's OAuth authorization URL — permissions come from the integration's capability settings.",
+      "Confirmed Internal integrations issue a workspace-level token and have no OAuth consent step.",
+      "Read the documented 3 requests/second average rate limit."
+    ],
+    "couldNotVerify": [
+      "The current median review turnaround for a first public integration submission — Notion does not publish an SLA.",
+      "Whether every workspace type enforces the admin approval prompt for new integrations, or only enterprise plans."
+    ],
+    "sources": [
+      { "label": "Authorization (public integrations)", "url": "https://developers.notion.com/docs/authorization", "kind": "official-docs" },
+      { "label": "Create a public integration", "url": "https://developers.notion.com/docs/create-a-notion-integration", "kind": "official-docs" },
+      { "label": "Request limits", "url": "https://developers.notion.com/reference/request-limits", "kind": "official-docs" },
+      { "label": "My integrations", "url": "https://www.notion.so/my-integrations", "kind": "portal" }
+    ],
+    "disclaimer": "Portal behaviour confirmed on 2026-12-18. Review timelines are community-reported and deliberately not stated as fact."
+  }
+}

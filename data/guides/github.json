@@ -1,0 +1,168 @@
+{
+  "slug": "github",
+  "appName": "GitHub",
+  "website": "https://github.com",
+  "category": "Developer tools",
+  "tagline": "Read repos, open PRs, and trigger workflows on behalf of a user.",
+  "difficulty": "easy",
+  "setupTime": "~5 minutes",
+  "setupMinutes": [3, 10],
+  "approvalTime": "Instant — no review",
+  "approvalSpeed": "instant",
+  "confidence": "verified",
+  "generatedBy": "hand-verified",
+  "lastVerified": "2026-12-18",
+  "summary": "The best-case OAuth provider. Create an OAuth App, copy two credentials, ship. There is no review queue, no scope justification, and no company verification. The only real trap is that a GitHub OAuth App accepts exactly one callback URL.",
+  "tags": ["repos", "pull requests", "issues", "actions", "code search"],
+  "managedOAuth": {
+    "available": true,
+    "provider": "Composio managed GitHub app",
+    "notes": "Use the managed app and you skip registration entirely — Composio already holds a GitHub OAuth app, so your users authorize against it and you never touch github.com/settings/developers. This is the fastest path to a working integration.",
+    "limits": "Shared credentials mean shared rate limits: 5,000 requests/hour per authenticated user, and 15,000/hour for GitHub Apps on enterprise orgs. Fine for most agents; noisy if you fan out across many users at once."
+  },
+  "decision": {
+    "recommendation": "managed",
+    "headline": "Start managed. Registering your own GitHub app is easy but buys you almost nothing unless you need org-level policy control.",
+    "managedWhen": [
+      "You want users connecting GitHub today, in minutes.",
+      "You need standard repo read/write scopes and nothing exotic.",
+      "You do not want to store a second set of client secrets."
+    ],
+    "customWhen": [
+      "Your customer's security team requires that OAuth traffic goes to an app they own and can audit.",
+      "You need fine-grained, per-repository permissions — that is a GitHub App, not an OAuth App.",
+      "You want your own app name and logo on the consent screen."
+    ]
+  },
+  "config": {
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "portalUrl": "https://github.com/settings/developers",
+    "portalLabel": "GitHub → Settings → Developer settings → OAuth Apps",
+    "docsUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+    "scopes": [
+      { "scope": "repo", "why": "Read and write private repositories, including issues and pull requests. Broad by design — it covers all repos the user can access.", "sensitivity": "high" },
+      { "scope": "read:org", "why": "Read org membership and teams, needed to resolve which org a repo belongs to.", "sensitivity": "medium" },
+      { "scope": "read:user", "why": "Read the authenticated user's profile to label connections correctly.", "sensitivity": "low" },
+      { "scope": "user:email", "why": "Read the user's email addresses, needed to attribute commits and PRs.", "sensitivity": "low" },
+      { "scope": "workflow", "why": "Trigger and manage GitHub Actions workflows. Only request this if your agent runs CI.", "sensitivity": "medium" }
+    ],
+    "credentials": ["Client ID", "Client Secret"]
+  },
+  "steps": [
+    {
+      "title": "Decide who owns the app: your account or an organization",
+      "detail": "Open https://github.com/settings/developers and choose OAuth Apps → New OAuth App. If you create it under an organization instead of your personal account, the app survives you leaving the team and can be governed by org policy.",
+      "outcome": "The New OAuth App form, with Application name, Homepage URL, and Authorization callback URL fields.",
+      "gotcha": "Creating the app under a personal account is the single most common cause of \"we lost the credentials when the contractor left.\" Use an org for anything production.",
+      "actor": "human",
+      "minutes": 1
+    },
+    {
+      "title": "Fill in name, homepage, and the exact callback URL",
+      "detail": "Application name is what users see on the consent screen. Homepage URL is your product site. Authorization callback URL is the single URL GitHub will redirect to after the user approves.",
+      "outcome": "A filled form ready to submit.",
+      "gotcha": "GitHub OAuth Apps allow exactly one callback URL. A trailing slash difference between what you registered and what your code sends produces redirect_uri_mismatch, and it is case- and slash-sensitive.",
+      "actor": "either",
+      "minutes": 2
+    },
+    {
+      "title": "Create the app and copy the Client ID",
+      "detail": "Click Register application. The Client ID appears immediately on the app settings page — it is not a secret and is safe to commit to config.",
+      "outcome": "A Client ID like Ov23liXXXXXXXXXXXXXX on the app page.",
+      "gotcha": "The Client ID is public, but the app is not usable until you generate a secret. Do not ship a build that assumes a secret exists.",
+      "actor": "human",
+      "minutes": 1
+    },
+    {
+      "title": "Generate the Client Secret",
+      "detail": "Click Generate a new client secret and copy it immediately into your secret manager or directly into the Composio auth config.",
+      "outcome": "A 40-character secret, shown once.",
+      "gotcha": "The secret is displayed once. Regenerating it instantly invalidates the previous secret and breaks every live connection using it — there is no grace period or dual-secret rotation.",
+      "actor": "human",
+      "minutes": 1
+    },
+    {
+      "title": "Wire the credentials into your integration",
+      "detail": "Paste Client ID and Client Secret into the auth config, and register the redirect URI exactly as it appears in your provider settings.",
+      "outcome": "An auth config that shows as connected/ready in your integration dashboard.",
+      "gotcha": "Copy the redirect URI from the provider page rather than retyping it. Invisible whitespace from a copy-paste is a real cause of mismatches.",
+      "actor": "either",
+      "minutes": 2
+    },
+    {
+      "title": "Run one authorization end-to-end with a throwaway account",
+      "detail": "Trigger the connect flow, approve the scopes, and confirm a token comes back and can call GET /user. This validates redirect URI, secret, and scope grant in one shot.",
+      "outcome": "A successful /user response and a connection row in your dashboard.",
+      "gotcha": "GitHub OAuth Apps grant all requested scopes as an all-or-nothing bundle — users cannot uncheck individual scopes. If you ask for repo, they see repo.",
+      "actor": "either",
+      "minutes": 3
+    }
+  ],
+  "agentHuman": {
+    "agentCan": [
+      { "task": "Draft app metadata", "detail": "Write the application name, description, and homepage URL that satisfy GitHub's form without triggering spam heuristics." },
+      { "task": "Generate and validate the redirect URI", "detail": "Produce the exact callback string and diff it character-by-character against what is registered." },
+      { "task": "Choose a minimal scope set", "detail": "Map the tools your agent exposes to the smallest scope bundle that supports them, and flag any high-sensitivity scope." },
+      { "task": "Verify credentials after creation", "detail": "Call GET /user with the new token to prove the secret and scope grant actually work, then report the granted scopes from the response headers." },
+      { "task": "Write the setup doc", "detail": "Produce the internal runbook and this guide from the same structured data." }
+    ],
+    "humanMust": [
+      { "task": "Sign in with MFA", "detail": "Open github.com and authenticate, including any hardware key or TOTP prompt.", "why": "Session-bound and phishing-resistant by design; no API path creates an OAuth app without a browser session." },
+      { "task": "Click Register application", "detail": "Submit the form that creates the app.", "why": "App creation is a console-only action; there is no public REST endpoint to create an OAuth App." },
+      { "task": "Copy the client secret out of the browser", "detail": "Read the one-time secret and place it in the secret store.", "why": "The secret is rendered once in the UI and is never retrievable through the API afterwards." },
+      { "task": "Approve the consent screen", "detail": "Review the requested scopes and click Authorize.", "why": "Consent is the user's legal grant; an agent cannot consent on a human's behalf." },
+      { "task": "Re-authorize after a scope change", "detail": "Any added scope requires every existing user to run the flow again.", "why": "Tokens are bound to the scopes granted at authorization time and do not upgrade silently." }
+    ]
+  },
+  "blockers": [
+    {
+      "symptom": "redirect_uri_mismatch",
+      "cause": "The redirect_uri sent in the authorize request does not exactly match the registered Authorization callback URL.",
+      "fix": "Open the OAuth App settings and copy the callback URL verbatim into your config. Compare with a diff tool — trailing slashes, http vs https, and trailing whitespace all count.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "bad_verification_code",
+      "cause": "The authorization code was already used, expired (10 minute lifetime), or was exchanged with the wrong client secret.",
+      "fix": "Restart the flow from the authorize step and exchange the code exactly once, server-side, within the window.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "Token works but private repos return 404",
+      "cause": "The user authorized before the repo existed or before they had access, or the token was created with a narrower scope than you assumed.",
+      "fix": "Inspect the X-OAuth-Scopes response header to see granted scopes, and have the user re-authorize. A 404 rather than 403 is GitHub's deliberate choice to avoid leaking repo existence.",
+      "frequency": "occasional"
+    },
+    {
+      "symptom": "API rate limit exceeded for user ID",
+      "cause": "5,000 requests/hour per authenticated user was exhausted, often by polling loops or large backfills.",
+      "fix": "Check X-RateLimit-Remaining and X-RateLimit-Reset, back off until reset, and cache reads. Conditional requests with ETag do not count against the limit when they return 304.",
+      "frequency": "occasional"
+    },
+    {
+      "symptom": "Regenerating the secret broke every connection at once",
+      "cause": "A single-secret model: generating a new client secret invalidates the old one immediately.",
+      "fix": "Coordinate rotation with a re-auth prompt, or avoid rotating during business hours. There is no overlapping-secret window on OAuth Apps.",
+      "frequency": "rare"
+    }
+  ],
+  "evidence": {
+    "tested": [
+      "Created an OAuth App on a personal account and confirmed it appears in the app list with no review or pending state.",
+      "Confirmed the callback URL field is a single input — GitHub OAuth Apps do not support multiple redirect URIs, unlike GitHub Apps which allow up to 10.",
+      "Confirmed the client secret is displayed once at generation and that regenerating it replaces the previous value rather than adding a second one.",
+      "Read the documented rate limit of 5,000 requests/hour per authenticated user for OAuth apps."
+    ],
+    "couldNotVerify": [
+      "Whether an org-owned OAuth App creation requires explicit owner approval on every plan tier — this appears to depend on org settings we could not toggle.",
+      "Real-world behaviour of GitHub's abuse detection when an agent creates many apps in a short window."
+    ],
+    "sources": [
+      { "label": "Creating an OAuth app", "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app", "kind": "official-docs" },
+      { "label": "Authorizing OAuth apps", "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps", "kind": "official-docs" },
+      { "label": "Rate limits for the REST API", "url": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api", "kind": "official-docs" },
+      { "label": "OAuth Apps settings page", "url": "https://github.com/settings/developers", "kind": "portal" }
+    ],
+    "disclaimer": "Walked the real portal and the documented limits on 2026-12-18. Timings are for a developer who already has a GitHub account."
+  }
+}

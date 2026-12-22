@@ -1,0 +1,170 @@
+{
+  "slug": "slack",
+  "appName": "Slack",
+  "website": "https://slack.com",
+  "category": "Messaging",
+  "tagline": "Read channels, post messages, and react as a bot inside a workspace.",
+  "difficulty": "medium",
+  "setupTime": "~20 minutes",
+  "setupMinutes": [15, 45],
+  "approvalTime": "Instant for your own workspace; weeks for the App Directory",
+  "approvalSpeed": "review-required",
+  "confidence": "verified",
+  "generatedBy": "hand-verified",
+  "lastVerified": "2026-12-18",
+  "summary": "Slack splits cleanly into two projects: getting your own workspace connected, which takes twenty minutes, and distributing to other workspaces, which is a review process measured in weeks. Almost every \"Slack is hard\" story is really an App Directory story. Decide which one you actually need before you start.",
+  "tags": ["messages", "channels", "notifications", "bots", "workspace"],
+  "managedOAuth": {
+    "available": true,
+    "provider": "Composio managed Slack app",
+    "notes": "The managed app means every one of your customers installs the same Slack app into their workspace. That is fast, but it has two consequences worth saying out loud: the bot scopes are fixed by the shared app, and every customer shares its rate-limit budget per workspace.",
+    "limits": "Slack rate limits are per-workspace, per-app, and tiered by method (roughly 1 to 100+ requests per minute). Because a managed app is one app across all customers, a noisy tenant consumes the same budget your quiet tenants rely on. chat.postMessage is about 1 message per second per channel."
+  },
+  "decision": {
+    "recommendation": "custom",
+    "headline": "Register your own Slack app if Slack is core to the product. Use the managed app if Slack is one of twenty integrations and you want it working this afternoon.",
+    "managedWhen": [
+      "Slack is a secondary integration and you want zero setup.",
+      "You need standard bot scopes (chat:write, channels:read, users:read) and nothing unusual.",
+      "You can accept shared rate limits and a fixed scope set."
+    ],
+    "customWhen": [
+      "Your customers ask why the Slack app in their workspace is not yours.",
+      "You need scopes the managed app does not request, such as admin.* or files:write.",
+      "You need isolation from other tenants' rate-limit consumption.",
+      "You plan to appear in the Slack App Directory."
+    ]
+  },
+  "config": {
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "portalUrl": "https://api.slack.com/apps",
+    "portalLabel": "api.slack.com/apps → Create New App",
+    "docsUrl": "https://api.slack.com/authentication/oauth-v2",
+    "scopes": [
+      { "scope": "chat:write", "why": "Post messages as the bot. The single scope every Slack agent needs.", "sensitivity": "medium" },
+      { "scope": "channels:read", "why": "List public channels so the agent can resolve a channel name to an ID.", "sensitivity": "low" },
+      { "scope": "channels:history", "why": "Read message history in public channels the bot has joined, for context and summarization.", "sensitivity": "high" },
+      { "scope": "users:read", "why": "Resolve user IDs to display names when attributing messages.", "sensitivity": "low" },
+      { "scope": "files:read", "why": "Access files shared in channels. Only request if your agent processes attachments.", "sensitivity": "high" },
+      { "scope": "reactions:write", "why": "Add emoji reactions, a lightweight acknowledgement pattern that avoids message spam.", "sensitivity": "low" }
+    ],
+    "credentials": ["Client ID", "Client Secret", "Signing Secret"]
+  },
+  "steps": [
+    {
+      "title": "Create the app in the workspace you will test in",
+      "detail": "Go to api.slack.com/apps → Create New App → From scratch. Pick a development workspace you are an admin or owner of.",
+      "outcome": "An app dashboard with Basic Information, OAuth & Permissions, and Event Subscriptions.",
+      "gotcha": "You cannot create an app for a workspace you are only a guest in. Pick a workspace where you can install apps without an approval request.",
+      "actor": "human",
+      "minutes": 3
+    },
+    {
+      "title": "Add the redirect URL to the allowlist",
+      "detail": "Under OAuth & Permissions → Redirect URLs, add your exact callback URL. Slack validates against this allowlist, not against a single field.",
+      "outcome": "The URL listed under Redirect URLs.",
+      "gotcha": "Slack rejects wildcards. Each environment needs its own entry, and the comparison is exact including scheme and path.",
+      "actor": "either",
+      "minutes": 2
+    },
+    {
+      "title": "Add bot token scopes",
+      "detail": "In the Scopes section, add the bot scopes your agent needs. Bot scopes govern what the app can do; user scopes let it act as a person, which you almost never want.",
+      "outcome": "A scope list under Bot Token Scopes.",
+      "gotcha": "Adding a scope after install does not retroactively grant it. Slack marks the app as needing reinstall and every workspace must re-authorize before the new scope works.",
+      "actor": "either",
+      "minutes": 3
+    },
+    {
+      "title": "Install to your workspace and capture the bot token",
+      "detail": "Click Install to Workspace, review the permission screen, and allow. Slack returns a bot token starting with xoxb-.",
+      "outcome": "A xoxb- token on the OAuth & Permissions page.",
+      "gotcha": "On workspaces with app restrictions, the install becomes a request an admin must approve. That can stall you for days with no error message on your side.",
+      "actor": "human",
+      "minutes": 2
+    },
+    {
+      "title": "Enable distribution if other workspaces must install",
+      "detail": "Under Manage Distribution, activate public distribution. This is what turns a single-workspace app into a multi-tenant OAuth app.",
+      "outcome": "A shareable install URL and the Activate Public Distribution toggle in the on state.",
+      "gotcha": "Distribution and directory listing are different things. You can distribute via a direct install link without ever being in the App Directory — that is the fast path most products actually need.",
+      "actor": "human",
+      "minutes": 3
+    },
+    {
+      "title": "Submit to the App Directory only if discovery matters",
+      "detail": "Complete the listing: descriptions, screenshots, privacy policy, support URL, and a demo workspace for reviewers.",
+      "outcome": "A submission in review.",
+      "gotcha": "Review runs in weeks, and a single missing privacy policy detail sends it back to the end of the queue. Budget for one rejection cycle.",
+      "actor": "human",
+      "minutes": 20
+    }
+  ],
+  "agentHuman": {
+    "agentCan": [
+      { "task": "Generate an app manifest", "detail": "Produce a valid Slack app manifest JSON with scopes, redirect URLs, and event subscriptions so a human can create the app in one paste instead of ten clicks." },
+      { "task": "Pick the minimal bot scope set", "detail": "Map each tool to a bot scope and flag channels:history and files:read as the ones that trigger security review." },
+      { "task": "Validate redirect URLs", "detail": "Check for wildcards, http, and path mismatches before the human pastes them into the allowlist." },
+      { "task": "Detect missing scopes at runtime", "detail": "Parse the missing_scope error, name the exact scope, and tell the user to reinstall rather than failing silently." },
+      { "task": "Draft the directory submission", "detail": "Write listing copy, scope justifications, and a reviewer test script from the manifest." }
+    ],
+    "humanMust": [
+      { "task": "Sign in and create the app", "detail": "Authenticate to Slack and pick the workspace that owns the app.", "why": "App ownership is tied to a workspace and a signed-in member; there is no API to create an app from nothing." },
+      { "task": "Install and approve the permission screen", "detail": "Click Allow on the OAuth consent page.", "why": "The grant is a workspace-level authorization that only an admin or permitted member can give." },
+      { "task": "Approve an install request", "detail": "If the workspace restricts apps, an admin must approve.", "why": "This is a security control against silent third-party access; it cannot be automated by design." },
+      { "task": "Enable public distribution", "detail": "Toggle Activate Public Distribution and accept Slack's terms.", "why": "A legal acceptance on behalf of your company, tied to an account." },
+      { "task": "Respond to App Directory review", "detail": "Answer reviewer questions and fix listing issues.", "why": "Requires an accountable contact and a decision about product claims." }
+    ]
+  },
+  "blockers": [
+    {
+      "symptom": "invalid_redirect_uri",
+      "cause": "The redirect URL is not in the OAuth & Permissions allowlist, or differs by scheme or path.",
+      "fix": "Add the exact URL to Redirect URLs. Remember staging and production each need an entry.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "missing_scope at runtime, usually on chat.postMessage",
+      "cause": "The scope was added to the app after the workspace installed it, so the existing token does not carry it.",
+      "fix": "Reinstall the app to the workspace. Surface this in your UI as \"reconnect Slack\" rather than a generic error — users will otherwise retry forever.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "not_in_channel",
+      "cause": "The bot can see a channel but has not been invited to it. Public channels still require an explicit join for posting.",
+      "fix": "Call conversations.join for public channels, or ask the user to /invite the bot. Private channels always require a manual invite.",
+      "frequency": "common"
+    },
+    {
+      "symptom": "ratelimited with 429 and Retry-After",
+      "cause": "Exceeding the per-method, per-workspace tier — commonly by broadcasting to many channels in a loop.",
+      "fix": "Respect Retry-After exactly, queue messages per channel, and coalesce notifications into one digest message per channel per interval.",
+      "frequency": "occasional"
+    },
+    {
+      "symptom": "token_revoked",
+      "cause": "A workspace admin removed the app, or the installing user was deactivated.",
+      "fix": "Handle it as a connection-health state, prompt reconnection, and stop retrying — repeated calls with a revoked token accelerate app-level throttling.",
+      "frequency": "occasional"
+    }
+  ],
+  "evidence": {
+    "tested": [
+      "Created an app from scratch and confirmed the redirect URL allowlist accepts multiple exact entries and rejects wildcards.",
+      "Confirmed adding a bot scope after install marks the app as needing reinstall rather than granting it to existing tokens.",
+      "Confirmed Manage Distribution is a separate toggle from App Directory listing, so direct install links work without directory review.",
+      "Read the documented per-method tiered rate limits and the approximately 1 message/second guidance for chat.postMessage."
+    ],
+    "couldNotVerify": [
+      "Current App Directory review duration — Slack publishes no SLA, and community reports range from two to eight weeks.",
+      "Whether every Enterprise Grid workspace enforces install approval, or whether admins can disable it."
+    ],
+    "sources": [
+      { "label": "Installing with OAuth", "url": "https://api.slack.com/authentication/oauth-v2", "kind": "official-docs" },
+      { "label": "Distributing your Slack app", "url": "https://api.slack.com/distribution", "kind": "official-docs" },
+      { "label": "Rate limits", "url": "https://api.slack.com/apis/rate-limits", "kind": "official-docs" },
+      { "label": "Your apps", "url": "https://api.slack.com/apps", "kind": "portal" }
+    ],
+    "disclaimer": "App creation, scope behaviour, and the distribution toggle were confirmed on 2026-12-18. Directory review time is deliberately left as a range because no authoritative figure exists."
+  }
+}
