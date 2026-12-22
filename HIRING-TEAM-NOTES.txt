@@ -1,0 +1,17 @@
+Hi team,
+
+Thanks for the opportunity to work on this take-home. I built OAuth Path to answer the practical OAuth questions AI-agent builders hit before shipping: whether to use managed OAuth or a custom OAuth app, what will block them, and which steps an agent can automate versus which require a human.
+
+The submission includes five docs-based guides (GitHub, Notion, Slack, Gmail, Salesforce) and a live agent that generates the same structured guide for any other app. I kept the evidence labels deliberately conservative: none of the guides claim live-portal verification, and the server forces generated guides to remain docs-based unless verified evidence exists.
+
+Live URL: https://oauth-path-xi.vercel.app
+GitHub repo: https://github.com/Worldisbinary/oauth-path
+Written summary: SUBMISSION.md (and SUBMISSION.pdf) in the repo
+
+Notes:
+- The live agent is configured on Vercel and tested end-to-end with a live Linear generation.
+- Existing guides are intentionally docs-based; portal-specific labels and timelines are listed under "could not verify."
+- No demo video is included.
+- The live agent currently uses gemini-3.1-flash-lite because the gemini-3.8-flash key hit its free-tier daily quota.
+
+Happy to walk through the design decisions or tradeoffs if useful.
